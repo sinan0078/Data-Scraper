@@ -345,6 +345,35 @@
         font-size: 9px;
       }
     }
+
+    #insights {
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    #insights p {
+      line-height: 1.6;
+      margin-top: 8px;
+    }
+    #insights h2 {
+      color: #5046df;
+    }
+    #tone {
+      max-width: 120px;
+    }
+    td:first-child {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 600px) {
+      form {
+        flex-wrap: wrap;
+      }
+      #provider {
+        width: 100%;
+      }
+      #controls select {
+        max-width: 140px;
+      }
+    }
   </style>
   <header>
     <nav>
@@ -362,11 +391,16 @@
     <div class="row">
       <div>
         <h1>Research dashboard</h1>
-        <p>Explore conversations on Hacker News.</p>
+        <p>Compare discussions across Hacker News, Reddit and X.</p>
       </div>
       <button id="download">↓ Export CSV</button>
     </div>
     <form>
+      <select aria-label="Search source" id="provider">
+        <option value="hn">Hacker News</option>
+        <option value="reddit">Reddit</option>
+        <option value="x">X / Twitter</option>
+      </select>
       <input
         aria-label="Search topic"
         required
@@ -381,6 +415,15 @@
       <button id="sample" hidden>Reset sample</button>
     </div>
     <section></section>
+    <aside id="insights">
+      <h2>AI sentiment · English</h2>
+      <p id="counts">Loading local model…</p>
+      <p id="lead"></p>
+      <small
+        >Estimates from titles or post text only. A review-trained model may
+        misread news or sarcasm.</small
+      >
+    </aside>
 
     <div class="panel">
       <aside>
@@ -406,6 +449,12 @@
         <span>Sample data</span>
       </div>
       <div id="controls">
+        <select id="tone" aria-label="Sentiment" disabled>
+          <option value="">All tones</option>
+          <option>Positive</option>
+          <option>Unclear</option>
+          <option>Negative</option>
+        </select>
         <input
           id="filter"
           placeholder="Filter titles…"
@@ -455,15 +504,73 @@
       saved = JSON.parse(localStorage.getItem("stories") || "{}");
     } catch {}
     const key = (r) => r[3] || "sample:" + r[0];
+
+    let provider = "hn",
+      model;
+    const names = { hn: "Hacker News", reddit: "Reddit", x: "X / Twitter" };
+    const belongs = (r) =>
+      isLive
+        ? r[3] &&
+          (String(r[3]).includes(":") ? String(r[3]).split(":")[0] : "hn") ===
+            provider
+        : !r[3];
+    function tone(title) {
+      if (!model) return "Unavailable";
+      const words = new Set(title.toLowerCase().match(/[a-z]+/g) || []);
+      let score = model[0];
+      for (const w of words)
+        if (Object.hasOwn(model[1], w)) score += model[1][w];
+      return score > 0.65 ? "Positive" : score < -0.65 ? "Negative" : "Unclear";
+    }
+    fetch("/model.json")
+      .then((r) => r.json())
+      .then((data) => {
+        model = data;
+        $("#tone").disabled = false;
+        redraw();
+      })
+      .catch(
+        () =>
+          ($("#counts").textContent = "Model unavailable. Refresh to retry."),
+      );
+    $("#tone").onchange = () => redraw();
     function redraw() {
-      const data = savedOnly
-        ? Object.values(saved).filter((r) => !!r[3] === isLive)
-        : source;
+      const scoreName =
+          provider === "x"
+            ? "Likes"
+            : provider === "reddit"
+              ? "Score"
+              : "Points",
+        replies = provider === "x" ? "Replies" : "Comments";
+      $("#metric").options[0].text = scoreName;
+      $("#metric").options[1].text = replies;
+      for (const o of $("#minimum").options)
+        o.text =
+          o.value === "0"
+            ? "All discussions"
+            : o.value + "+ " + replies.toLowerCase();
+
+      const data = savedOnly ? Object.values(saved).filter(belongs) : source;
       rows = data.filter(
         (r) =>
           r[0].toLowerCase().includes($("#filter").value.toLowerCase()) &&
-          r[2] >= Number($("#minimum").value),
+          r[2] >= Number($("#minimum").value) &&
+          (!$("#tone").value || tone(r[0]) === $("#tone").value),
       );
+      if (model) {
+        $("#counts").textContent = ["Positive", "Unclear", "Negative"]
+          .map((t) => t + " " + rows.filter((r) => tone(r[0]) === t).length)
+          .join("   ·   ");
+        const most = [...rows].sort((a, b) => b[2] - a[2])[0];
+        $("#lead").textContent = most
+          ? "Most discussed · " +
+            most[2] +
+            " " +
+            replies.toLowerCase() +
+            " — " +
+            most[0]
+          : "No posts in this view.";
+      }
       rows.sort(
         (a, b) =>
           direction *
@@ -471,7 +578,7 @@
       );
       document.querySelectorAll("th button").forEach((btn, i) => {
         btn.textContent =
-          ["Story", "Points", "Comments"][i] +
+          ["Story", scoreName, replies][i] +
           (i === column ? (direction === 1 ? " ↑" : " ↓") : "");
         btn.onclick = () => {
           direction = column === i ? -direction : i ? -1 : 1;
@@ -482,9 +589,7 @@
       $("#empty").hidden = !!rows.length;
       $("#saved").setAttribute("aria-pressed", savedOnly);
       $("#saved").textContent =
-        "★ Saved (" +
-        Object.values(saved).filter((r) => !!r[3] === isLive).length +
-        ")";
+        "★ Saved (" + Object.values(saved).filter(belongs).length + ")";
       const m = Number($("#metric").value);
       const top = [...rows].sort((a, b) => b[m] - a[m]).slice(0, 8);
       $("#bars").replaceChildren();
@@ -515,18 +620,22 @@
         : "#eee";
       $("#ring b").textContent = total ? percent + "%" : "—";
       $("#legend").innerHTML =
-        '<b style="color:#5146cf">●</b> Points ' +
+        '<b style="color:#5146cf">●</b> ' +
+        scoreName +
+        " " +
         percent +
-        '% &nbsp; <b style="color:#008574">●</b> Comments ' +
+        '% &nbsp; <b style="color:#008574">●</b> ' +
+        replies +
+        " " +
         (total ? 100 - percent : 0) +
         "%";
       const live = isLive;
 
-      $("span").textContent = live ? "Live search" : "Sample data";
+      $("span").textContent = live ? names[provider] : "Sample data";
       $("#sample").hidden = !live;
       $("#download").disabled = !rows.length;
       $("section").replaceChildren();
-      ["Stories", "Points", "Comments"].forEach((name, i) => {
+      ["Stories", scoreName, replies].forEach((name, i) => {
         const nums = rows.map((r, j) => (i ? r[i] : j + 1));
         const total = i ? nums.reduce((a, b) => a + b, 0) : rows.length;
         const points = nums
@@ -557,7 +666,14 @@
         const label = id ? document.createElement("a") : cell;
         if (id) {
           label.href =
-            "https://news.ycombinator.com/item?id=" + encodeURIComponent(id);
+            provider === "reddit"
+              ? "https://www.reddit.com/comments/" +
+                encodeURIComponent(id.slice(7))
+              : provider === "x"
+                ? "https://x.com/i/web/status/" +
+                  encodeURIComponent(id.slice(2))
+                : "https://news.ycombinator.com/item?id=" +
+                  encodeURIComponent(id);
           cell.append(label);
         }
         label.textContent = title;
@@ -579,12 +695,20 @@
           redraw();
         };
         cell.prepend(star);
+        if (model) {
+          const badge = document.createElement("small");
+          badge.style.display = "block";
+          badge.style.marginLeft = "30px";
+          badge.textContent = tone(title);
+          cell.append(badge);
+        }
         tr.insertCell().textContent = p;
         tr.insertCell().textContent = c;
       }
     }
 
     function render(data, live = false) {
+      $("#tone").value = "";
       source = data;
       isLive = live;
       savedOnly = false;
@@ -609,12 +733,24 @@
       $("form button").disabled = true;
       $("#status").textContent = "Searching…";
       try {
-        const r = await fetch("/api/search?q=" + encodeURIComponent(q));
-        if (!r.ok) throw Error();
+        const choice = $("#provider").value;
+        const r = await fetch(
+          (choice === "hn"
+            ? "/api/search?q="
+            : "/api/social?source=" + choice + "&q=") + encodeURIComponent(q),
+        );
+        if (!r.ok) {
+          $("#status").textContent =
+            ((await r.json()).error || "Search failed") +
+            " Previous results retained.";
+          return;
+        }
+
         const data = await r.json();
+        provider = choice;
         render(data, true);
         $("#status").textContent =
-          data.length + " results for “" + q + "” · Hacker News";
+          data.length + " results for “" + q + "” · " + names[provider];
       } catch {
         $("#status").textContent =
           "Search failed. Previous results are still shown.";
@@ -624,8 +760,14 @@
     };
     $("#download").onclick = () => {
       const csv = [
-        ["Story", "Points", "Comments", "HN ID"],
-        ...rows.map(([t, p, c, id]) => [t, p, c, id || ""]),
+        [
+          "Story",
+          $("#metric").options[0].text,
+          $("#metric").options[1].text,
+          "Source ID",
+          "Sentiment",
+        ],
+        ...rows.map(([t, p, c, id]) => [t, p, c, id || "", tone(t)]),
       ]
         .map((row) =>
           row
