@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Data Scraper · Explorer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f7fa;
+      color: #172034;
+      font:
+        15px Arial,
+        sans-serif;
+    }
+    main,
+    nav {
+      max-width: 1120px;
+      margin: auto;
+      padding: 0 5%;
+    }
+    header {
+      background: #162039;
+      color: white;
+    }
+    nav,
+    .row,
+    form,
+    article {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    nav {
+      height: 70px;
+      font-size: 19px;
+      font-weight: bold;
+    }
+    nav svg {
+      width: 34px;
+    }
+    nav small {
+      margin-left: auto;
+      color: #c0cbe2;
+      font-weight: 400;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    h1 {
+      font-size: 36px;
+      letter-spacing: -1.4px;
+      margin: 0 0 8px;
+    }
+    p,
+    small,
+    #status {
+      color: #616e85;
+      margin: 0;
+      font-size: 14px;
+    }
+    main {
+      padding-top: 44px;
+      padding-bottom: 50px;
+    }
+    button,
+    input {
+      border: 1px solid #dce1ea;
+      background: white;
+      padding: 13px 17px;
+      border-radius: 9px;
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      filter: brightness(0.94);
+    }
+    form {
+      margin: 26px 0 12px;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+    form button {
+      background: #5046df;
+      color: white;
+      border: none;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin: 26px 0;
+    }
+    article,
+    aside {
+      border: 1px solid #e0e4ed;
+      background: white;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    article {
+      padding: 22px;
+      justify-content: space-between;
+    }
+    strong {
+      display: block;
+      font-size: 30px;
+      margin-top: 9px;
+      letter-spacing: -1px;
+    }
+    article svg {
+      width: 38%;
+      max-width: 115px;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0;
+    }
+    aside .row {
+      padding: 20px;
+    }
+    span {
+      background: #fff0de;
+      color: #944b09;
+      padding: 7px 11px;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      text-align: right;
+    }
+    th,
+    td {
+      padding: 17px;
+      border-top: 1px solid #edf0f5;
+    }
+    th {
+      background: #f9fafc;
+      color: #616e85;
+      font-size: 13px;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    a {
+      color: #3932ae;
+    }
+    td:first-child {
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    #sample {
+      border: none;
+      background: none;
+      color: #5146cf;
+      font-size: 13px;
+      padding: 5px;
+    }
+    [hidden] {
+      display: none;
+    }
+    @media (max-width: 680px) {
+      main {
+        padding-top: 26px;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      article svg,
+      nav small {
+        display: none;
+      }
+      article {
+        padding: 12px 7px;
+      }
+      section {
+        gap: 5px;
+      }
+      strong {
+        font-size: 21px;
+      }
+      small,
+      th,
+      td {
+        font-size: 12px;
+      }
+      th,
+      td {
+        padding: 12px 6px;
+      }
+      button {
+        font-size: 13px;
+        padding: 12px;
+      }
+      aside .row {
+        padding: 14px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+    }
+
+    main,
+    nav {
+      max-width: 1280px;
+    }
+    .panel {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .panel aside {
+      padding: 22px;
+    }
+    select {
+      padding: 8px;
+      border: 1px solid #dce1ea;
+      border-radius: 8px;
+      background: white;
+      color: #363d56;
+    }
+    #bars {
+      display: flex;
+      height: 150px;
+      align-items: end;
+      gap: 3%;
+      margin: 18px 0 10px;
+      background: repeating-linear-gradient(
+        to top,
+        #e9ecf6 0 1px,
+        transparent 1px 25%
+      );
+    }
+    #bars button {
+      border: 0;
+      padding: 0;
+      flex: 1;
+      background: linear-gradient(#766afb, #5046df);
+      border-radius: 6px 6px 0 0;
+      position: relative;
+    }
+    #bars button:is(:hover, :focus) {
+      background: #10aa98;
+    }
+    #bars b {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      padding-bottom: 4px;
+    }
+    #hint {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    .panel aside {
+      min-width: 0;
+    }
+    #ring {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      margin: 15px auto;
+    }
+    #ring b {
+      display: grid;
+      place-items: center;
+      width: 102px;
+      height: 102px;
+      background: white;
+      border-radius: 50%;
+      font-size: 23px;
+    }
+    #legend {
+      text-align: center;
+      font-size: 13px;
+    }
+    #controls {
+      display: flex;
+      gap: 10px;
+      padding: 0 20px 14px;
+      flex-wrap: wrap;
+    }
+    #controls input {
+      padding: 9px;
+      min-width: 110px;
+    }
+    #controls button,
+    th button,
+    .star {
+      padding: 5px;
+      border: none;
+      background: transparent;
+      color: inherit;
+    }
+    .star {
+      font-size: 19px;
+      margin-right: 6px;
+      color: #6655d9;
+    }
+    #saved[aria-pressed="true"] {
+      background: #edeaff;
+      color: #453abb;
+    }
+    tr:target,
+    .focus {
+      background: #efedff;
+    }
+    #empty {
+      padding: 20px;
+    }
+    @media (max-width: 740px) {
+      .panel {
+        grid-template-columns: 1fr;
+      }
+      .panel aside {
+        padding: 14px;
+      }
+      #controls {
+        padding: 10px;
+        font-size: 13px;
+      }
+      th button {
+        padding: 0;
+      }
+      #bars b {
+        font-size: 9px;
+      }
+    }
+
+    #insights {
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    #insights p {
+      line-height: 1.6;
+      margin-top: 8px;
+    }
+    #insights h2 {
+      color: #5046df;
+    }
+    #tone {
+      max-width: 120px;
+    }
+    td:first-child {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 600px) {
+      form {
+        flex-wrap: wrap;
+      }
+      #provider {
+        width: 100%;
+      }
+      #controls select {
+        max-width: 140px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <svg viewBox="0 0 36 36">
+        <rect width="36" height="36" rx="10" fill="#7368ff" />
+        <path
+          stroke="white"
+          stroke-width="4"
+          d="M10 26V16M18 26V8M26 26V12"
+        /></svg
+      >Data Scraper<small>Research workspace</small>
+    </nav>
+  </header>
+  <main>
+    <div class="row">
+      <div>
+        <h1>Research dashboard</h1>
+        <p>Compare discussions across Hacker News, Reddit and X.</p>
+      </div>
+      <button id="download">↓ Export CSV</button>
+    </div>
+    <form>
+      <select aria-label="Search source" id="provider">
+        <option value="hn">Hacker News</option>
+        <option value="reddit">Reddit</option>
+        <option value="x">X / Twitter</option>
+      </select>
+      <input
+        aria-label="Search topic"
+        required
+        maxlength="80"
+        placeholder="Search a topic, e.g. AI agents"
+      /><button>Search live</button>
+    </form>
+    <div class="row">
+      <p id="status" role="status">
+        Showing example stories. Search to load live results.
+      </p>
+      <button id="sample" hidden>Reset sample</button>
+    </div>
+    <section></section>
+    <aside id="insights">
+      <h2>AI sentiment · English</h2>
+      <p id="counts">Loading local model…</p>
+      <p id="lead"></p>
+      <small
+        >Estimates from titles or post text only. A review-trained model may
+        misread news or sarcasm.</small
+      >
+    </aside>
+
+    <div class="panel">
+      <aside>
+        <div class="row" style="padding: 0">
+          <h2>Story ranking</h2>
+          <select id="metric" aria-label="Rank by">
+            <option value="1">Points</option>
+            <option value="2">Comments</option>
+          </select>
+        </div>
+        <div id="bars"></div>
+        <p id="hint"></p>
+      </aside>
+      <aside>
+        <h2>Engagement mix</h2>
+        <div id="ring"><b></b></div>
+        <p id="legend"></p>
+      </aside>
+    </div>
+    <aside>
+      <div class="row">
+        <h2>Top discussions</h2>
+        <span>Sample data</span>
+      </div>
+      <div id="controls">
+        <select id="tone" aria-label="Sentiment" disabled>
+          <option value="">All tones</option>
+          <option>Positive</option>
+          <option>Unclear</option>
+          <option>Negative</option>
+        </select>
+        <input
+          id="filter"
+          placeholder="Filter titles…"
+          aria-label="Filter titles"
+        /><select id="minimum" aria-label="Minimum comments">
+          <option value="0">All discussions</option>
+          <option value="10">10+ comments</option>
+          <option value="100">100+ comments</option></select
+        ><button id="saved" aria-pressed="false">★ Saved</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th><button data-index="0">Story</button></th>
+            <th><button data-index="1">Points</button></th>
+            <th><button data-index="2">Comments</button></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p id="empty" hidden>
+        No matching stories. Try another filter or search.
+      </p>
+    </aside>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      examples = [
+        ["Building a local search engine in Rust", 812, 294],
+        ["Show HN: A tiny database for the browser", 637, 181],
+        ["What happens when AI agents share a workspace?", 526, 345],
+        ["The hidden cost of cloud storage", 431, 153],
+        ["Ask HN: How do you organize research notes?", 387, 276],
+        ["Visualizing a million open source projects", 296, 98],
+        ["An illustrated guide to vector search", 242, 65],
+        ["Running small language models offline", 198, 71],
+      ];
+
+    let rows,
+      source,
+      isLive,
+      column = 1,
+      direction = -1,
+      savedOnly = false;
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem("stories") || "{}");
+    } catch {}
+    const key = (r) => r[3] || "sample:" + r[0];
+
+    let provider = "hn",
+      model;
+    const names = { hn: "Hacker News", reddit: "Reddit", x: "X / Twitter" };
+    const belongs = (r) =>
+      isLive
+        ? r[3] &&
+          (String(r[3]).includes(":") ? String(r[3]).split(":")[0] : "hn") ===
+            provider
+        : !r[3];
+    function tone(title) {
+      if (!model) return "Unavailable";
+      const words = new Set(title.toLowerCase().match(/[a-z]+/g) || []);
+      let score = model[0];
+      for (const w of words)
+        if (Object.hasOwn(model[1], w)) score += model[1][w];
+      return score > 0.65 ? "Positive" : score < -0.65 ? "Negative" : "Unclear";
+    }
+    fetch("/model.json")
+      .then((r) => r.json())
+      .then((data) => {
+        model = data;
+        $("#tone").disabled = false;
+        redraw();
+      })
+      .catch(
+        () =>
+          ($("#counts").textContent = "Model unavailable. Refresh to retry."),
+      );
+    $("#tone").onchange = () => redraw();
+    function redraw() {
+      const scoreName =
+          provider === "x"
+            ? "Likes"
+            : provider === "reddit"
+              ? "Score"
+              : "Points",
+        replies = provider === "x" ? "Replies" : "Comments";
+      $("#metric").options[0].text = scoreName;
+      $("#metric").options[1].text = replies;
+      for (const o of $("#minimum").options)
+        o.text =
+          o.value === "0"
+            ? "All discussions"
+            : o.value + "+ " + replies.toLowerCase();
+
+      const data = savedOnly ? Object.values(saved).filter(belongs) : source;
+      rows = data.filter(
+        (r) =>
+          r[0].toLowerCase().includes($("#filter").value.toLowerCase()) &&
+          r[2] >= Number($("#minimum").value) &&
+          (!$("#tone").value || tone(r[0]) === $("#tone").value),
+      );
+      if (model) {
+        $("#counts").textContent = ["Positive", "Unclear", "Negative"]
+          .map((t) => t + " " + rows.filter((r) => tone(r[0]) === t).length)
+          .join("   ·   ");
+        const most = [...rows].sort((a, b) => b[2] - a[2])[0];
+        $("#lead").textContent = most
+          ? "Most discussed · " +
+            most[2] +
+            " " +
+            replies.toLowerCase() +
+            " — " +
+            most[0]
+          : "No posts in this view.";
+      }
+      rows.sort(
+        (a, b) =>
+          direction *
+          (column ? a[column] - b[column] : a[0].localeCompare(b[0])),
+      );
+      document.querySelectorAll("th button").forEach((btn, i) => {
+        btn.textContent =
+          ["Story", scoreName, replies][i] +
+          (i === column ? (direction === 1 ? " ↑" : " ↓") : "");
+        btn.onclick = () => {
+          direction = column === i ? -direction : i ? -1 : 1;
+          column = i;
+          redraw();
+        };
+      });
+      $("#empty").hidden = !!rows.length;
+      $("#saved").setAttribute("aria-pressed", savedOnly);
+      $("#saved").textContent =
+        "★ Saved (" + Object.values(saved).filter(belongs).length + ")";
+      const m = Number($("#metric").value);
+      const top = [...rows].sort((a, b) => b[m] - a[m]).slice(0, 8);
+      $("#bars").replaceChildren();
+      $("#hint").textContent = top.length
+        ? "Select a bar to find the story below."
+        : "No data";
+      for (const r of top) {
+        const bar = document.createElement("button");
+        bar.style.height =
+          Math.max(2, (85 * r[m]) / Math.max(1, top[0][m])) + "%";
+        bar.title = r[0];
+        bar.append(document.createElement("b"));
+        bar.firstChild.textContent = r[m];
+        bar.onfocus = bar.onmouseenter = () => ($("#hint").textContent = r[0]);
+        bar.onclick = () => {
+          const tr = $("tbody").rows[rows.indexOf(r)];
+          document.querySelector(".focus")?.classList.remove("focus");
+          tr.classList.add("focus");
+          tr.scrollIntoView({ block: "center", behavior: "smooth" });
+        };
+        $("#bars").append(bar);
+      }
+      const sum = (i) => rows.reduce((v, r) => v + r[i], 0);
+      const total = sum(1) + sum(2),
+        percent = total ? Math.round((100 * sum(1)) / total) : 0;
+      $("#ring").style.background = total
+        ? "conic-gradient(#6053eb " + percent + "%,#0ab49c 0)"
+        : "#eee";
+      $("#ring b").textContent = total ? percent + "%" : "—";
+      $("#legend").innerHTML =
+        '<b style="color:#5146cf">●</b> ' +
+        scoreName +
+        " " +
+        percent +
+        '% &nbsp; <b style="color:#008574">●</b> ' +
+        replies +
+        " " +
+        (total ? 100 - percent : 0) +
+        "%";
+      const live = isLive;
+
+      $("span").textContent = live ? names[provider] : "Sample data";
+      $("#sample").hidden = !live;
+      $("#download").disabled = !rows.length;
+      $("section").replaceChildren();
+      ["Stories", scoreName, replies].forEach((name, i) => {
+        const nums = rows.map((r, j) => (i ? r[i] : j + 1));
+        const total = i ? nums.reduce((a, b) => a + b, 0) : rows.length;
+        const points = nums
+          .map((n, j) => [
+            (j * 100) / Math.max(1, nums.length - 1),
+            42 - (39 * n) / Math.max(1, ...nums),
+          ])
+          .join(" ");
+        const card = document.createElement("article");
+        card.innerHTML =
+          "<div><small>" +
+          name +
+          "</small><strong>" +
+          total.toLocaleString("en-US") +
+          '</strong></div><svg aria-hidden="true" viewBox="0 0 100 48" color="' +
+          ["#6354ed", "#00a38a", "#ec8537"][i] +
+          '"><polygon fill="currentColor" opacity=".1" points="0,48 ' +
+          points +
+          ' 100,48"/><polyline fill="none" stroke="currentColor" stroke-width="2.5" points="' +
+          points +
+          '"/></svg>';
+        $("section").append(card);
+      });
+      $("tbody").replaceChildren();
+      for (const [title, p, c, id] of rows) {
+        const tr = $("tbody").insertRow(),
+          cell = tr.insertCell();
+        const label = id ? document.createElement("a") : cell;
+        if (id) {
+          label.href =
+            provider === "reddit"
+              ? "https://www.reddit.com/comments/" +
+                encodeURIComponent(id.slice(7))
+              : provider === "x"
+                ? "https://x.com/i/web/status/" +
+                  encodeURIComponent(id.slice(2))
+                : "https://news.ycombinator.com/item?id=" +
+                  encodeURIComponent(id);
+          cell.append(label);
+        }
+        label.textContent = title;
+        const star = document.createElement("button"),
+          row = [title, p, c, id],
+          k = key(row);
+        star.className = "star";
+        star.textContent = saved[k] ? "★" : "☆";
+        star.setAttribute(
+          "aria-label",
+          (saved[k] ? "Unsave " : "Save ") + title,
+        );
+        star.onclick = () => {
+          if (saved[k]) delete saved[k];
+          else saved[k] = row;
+          try {
+            localStorage.setItem("stories", JSON.stringify(saved));
+          } catch {}
+          redraw();
+        };
+        cell.prepend(star);
+        if (model) {
+          const badge = document.createElement("small");
+          badge.style.display = "block";
+          badge.style.marginLeft = "30px";
+          badge.textContent = tone(title);
+          cell.append(badge);
+        }
+        tr.insertCell().textContent = p;
+        tr.insertCell().textContent = c;
+      }
+    }
+
+    function render(data, live = false) {
+      $("#tone").value = "";
+      source = data;
+      isLive = live;
+      savedOnly = false;
+      $("#filter").value = "";
+      $("#minimum").value = "0";
+      redraw();
+    }
+    $("#filter").oninput =
+      $("#minimum").onchange =
+      $("#metric").onchange =
+        redraw;
+    $("#saved").onclick = () => {
+      savedOnly = !savedOnly;
+      redraw();
+    };
+    render(examples);
+    $("#sample").onclick = () => location.reload();
+    $("form").onsubmit = async (e) => {
+      e.preventDefault();
+      const q = $("input").value.trim();
+      if (!q) return;
+      $("form button").disabled = true;
+      $("#status").textContent = "Searching…";
+      try {
+        const choice = $("#provider").value;
+        const r = await fetch(
+          (choice === "hn"
+            ? "/api/search?q="
+            : "/api/social?source=" + choice + "&q=") + encodeURIComponent(q),
+        );
+        if (!r.ok) {
+          $("#status").textContent =
+            ((await r.json()).error || "Search failed") +
+            " Previous results retained.";
+          return;
+        }
+
+        const data = await r.json();
+        provider = choice;
+        render(data, true);
+        $("#status").textContent =
+          data.length + " results for “" + q + "” · " + names[provider];
+      } catch {
+        $("#status").textContent =
+          "Search failed. Previous results are still shown.";
+      } finally {
+        $("form button").disabled = false;
+      }
+    };
+    $("#download").onclick = () => {
+      const csv = [
+        [
+          "Story",
+          $("#metric").options[0].text,
+          $("#metric").options[1].text,
+          "Source ID",
+          "Sentiment",
+        ],
+        ...rows.map(([t, p, c, id]) => [t, p, c, id || "", tone(t)]),
+      ]
+        .map((row) =>
+          row
+            .map(
+              (v) =>
+                '"' +
+                String(v)
+                  .replace(/^([\s]*[=+@-])/, "'$1")
+                  .replaceAll('"', '""') +
+                '"',
+            )
+            .join(","),
+        )
+        .join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = $("#sample").hidden ? "sample.csv" : "stories.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+  </script>
+</html>
